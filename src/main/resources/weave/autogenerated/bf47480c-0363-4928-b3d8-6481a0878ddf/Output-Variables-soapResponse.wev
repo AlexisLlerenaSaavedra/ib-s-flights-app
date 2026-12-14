@@ -1,0 +1,9 @@
+%dw 2.0
+
+type auto_bf47480c_0363_4928_b3d8_6481a0878ddf_Output_Variables_soapResponse = {|
+  attachments?: { _?: Binary }, 
+  body?: Binary, 
+  headers?: { _?: String }
+|} {"typeId": "org.mule.extension.ws.api.SoapOutputEnvelope",
+"typeAlias": "SoapOutputEnvelope"}
+

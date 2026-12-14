@@ -1,0 +1,8 @@
+%dw 2.0
+
+type auto_ff72840c_03e4_4f8d_9359_92ea9c6df37b_Output_Variables_varInitialData = {|
+  destination: "LAX" | "CLE" | "MAD" | "BCN" | "SFO", 
+  correlationId: String, 
+  source: String | Null
+|}
+

@@ -1,0 +1,101 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<mule xmlns:file="http://www.mulesoft.org/schema/mule/file" xmlns:ee="http://www.mulesoft.org/schema/mule/ee/core"
+	xmlns:os="http://www.mulesoft.org/schema/mule/os"
+	xmlns:db="http://www.mulesoft.org/schema/mule/db" xmlns="http://www.mulesoft.org/schema/mule/core" xmlns:doc="http://www.mulesoft.org/schema/mule/documentation" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
+http://www.mulesoft.org/schema/mule/db http://www.mulesoft.org/schema/mule/db/current/mule-db.xsd
+http://www.mulesoft.org/schema/mule/os http://www.mulesoft.org/schema/mule/os/current/mule-os.xsd
+http://www.mulesoft.org/schema/mule/ee/core http://www.mulesoft.org/schema/mule/ee/core/current/mule-ee.xsd
+http://www.mulesoft.org/schema/mule/file http://www.mulesoft.org/schema/mule/file/current/mule-file.xsd">
+	<!-- [STUDIO:"code-watermarkFlow-automatic"]<flow name="code-watermarkFlow-automatic" doc:id="4b709f49-d7df-448e-a8a6-25e68207facc" >
+		<db:listener doc:name="On Table Row" doc:id="167f520e-2428-401f-a04f-c44b43c2c6d7" config-ref="Database_Config" watermarkColumn="ID" idColumn="ID" table="american">
+			<scheduling-strategy >
+				<fixed-frequency frequency="2" timeUnit="MINUTES"/>
+			</scheduling-strategy>
+		</db:listener>
+		<ee:transform doc:name="Java to json array" doc:id="84c714da-771f-4b69-80a2-e5be648fec88" >
+			<ee:message >
+				<ee:set-payload ><![CDATA[%dw 2.0
+output application/json
+&#45;&#45;-
+[payload&#93;&#93;&#93;></ee:set-payload>
+			</ee:message>
+		</ee:transform>
+		<foreach doc:name="For Each" doc:id="517e2bb5-1fbd-4f14-bad9-3f9eaad90e65" collection="#[payload&#93;">
+			<ee:transform doc:name="Java to json array" doc:id="23af3fac-15a3-460a-881a-be6779dab097" >
+				<ee:message >
+					<ee:set-payload ><![CDATA[%dw 2.0
+output application/csv header=true
+&#45;&#45;-
+[{
+	flightCode: upper(payload.code1 ++ payload.code2?),
+	origin: payload.fromAirport default "",
+	destination: payload.toAirport default "",
+	departureTime: payload.takeOffDate as String {format:"yyyy-MM-dd'T'HH:mm:ss"},
+	arrivalTime: now(),
+	price: payload.price as Number
+}&#93;&#93;&#93;></ee:set-payload>
+				</ee:message>
+			</ee:transform>
+			<file:write doc:name="Write" doc:id="cbdc286a-99d4-48c8-8026-d6aff58ad370" path='#["C:\\Users\\Alexi\\Desktop\\files\\new\\flights_"++ uuid() ++".txt"&#93;'/>
+		</foreach>
+	</flow> [STUDIO] -->
+	<!-- [STUDIO:"code-watermarkFlow-manual"]<flow name="code-watermarkFlow-manual" doc:id="fbeb56ce-f79b-4ba2-ac91-ac53acfd2a49" >
+		<scheduler doc:name="Scheduler" doc:id="3ec20e20-c4d7-4686-9182-287231d6982f" >
+			<scheduling-strategy >
+				<fixed-frequency frequency="2" timeUnit="MINUTES"/>
+			</scheduling-strategy>
+		</scheduler>
+		<os:retrieve doc:name="Retrieve" doc:id="2a4ef795-4394-4f38-8f6e-1e118ecd495b" key="lastID" objectStore="Object_store">
+			<os:default-value ><![CDATA[0&#93;&#93;></os:default-value>
+		</os:retrieve>
+		<db:select doc:name="Select" doc:id="8592ae5a-7e55-440d-82da-f5495daa051c" config-ref="Database_Config" target="queryResults">
+			<db:sql ><![CDATA[select * from american where ID > :lastID and toAirport = :destination&#93;&#93;></db:sql>
+			<db:input-parameters ><![CDATA[#[{
+	lastID: payload,
+	destination: "SFO"
+}&#93;&#93;&#93;></db:input-parameters>
+		</db:select>
+		<choice doc:name="Choice" doc:id="7eec5127-016c-4360-a97e-65a8634912e7" >
+			<when expression="#[not isEmpty (vars.queryResults)&#93;">
+				<ee:transform doc:name="Transform Message" doc:id="eec265ce-121b-440f-b96c-11bbb35820ed">
+					<ee:message>
+						<ee:set-payload><![CDATA[%dw 2.0
+output application/json
+&#45;&#45;-
+vars.queryResults&#93;&#93;></ee:set-payload>
+					</ee:message>
+				</ee:transform>
+				<foreach doc:name="For Each" doc:id="6cec7c7c-7fbc-43c8-abc5-1fbec7c47e20" collection="payload">
+					<ee:transform doc:name="Transform Message" doc:id="71fc66a6-1dfd-4e7f-a4e3-7c3c68ce1ae1" >
+						<ee:message >
+							<ee:set-payload ><![CDATA[%dw 2.0
+output application/csv header=true
+&#45;&#45;-
+[
+	{
+		flightCode: upper((payload.code1 default "") ++ (payload.code2 default "")),
+		origin: payload.fromAirport default "",
+		destination: payload.toAirport default "",
+		departureTime: payload.takeOffDate as String {format:"yyyy-MM-dd'T'HH:mm:ss"},
+		arrivalTime: now(),
+		price: payload.price as Number
+	}
+&#93;&#93;&#93;></ee:set-payload>
+						</ee:message>
+						<ee:variables >
+							<ee:set-variable variableName="newID" ><![CDATA[%dw 2.0
+output application/json
+&#45;&#45;-
+payload.ID&#93;&#93;></ee:set-variable>
+						</ee:variables>
+					</ee:transform>
+					<file:write doc:name="Write" doc:id="24bac541-4378-4bfb-ad23-bd53528affc2" path='#["C:\\Users\\Alexi\\Desktop\\files\\new\\flights_"++ uuid() ++".txt"&#93;' config-ref="File_Config"/>
+					<os:store doc:name="Update object store" doc:id="ab7ed9f7-8430-4f5f-83bd-78a7b3d31753" key="lastID" objectStore="Object_store">
+						<os:value ><![CDATA[#[vars.newID&#93;&#93;&#93;></os:value>
+					</os:store>
+				</foreach>
+			</when>
+		</choice>
+	</flow> [STUDIO] -->
+</mule>

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<mule xmlns:file="http://www.mulesoft.org/schema/mule/file" xmlns="http://www.mulesoft.org/schema/mule/core"
+	xmlns:doc="http://www.mulesoft.org/schema/mule/documentation"
+	xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
+http://www.mulesoft.org/schema/mule/file http://www.mulesoft.org/schema/mule/file/current/mule-file.xsd">
+	<!-- [STUDIO:"code-fileFlow"]<flow name="code-fileFlow" doc:id="16635e21-3157-4d9f-894c-97cd1adfa3a0" >
+		<file:listener doc:name="On New or Updated File" doc:id="c3a7cd88-81cc-4c33-a7dd-5441158d4686" config-ref="File_Config" directory="C:\Users\Alexi\Desktop\files\new" recursive="false" moveToDirectory="C:\Users\Alexi\Desktop\files\processed" overwrite="true">
+			<scheduling-strategy >
+				<fixed-frequency frequency="2" timeUnit="MINUTES" startDelay="1"/>
+			</scheduling-strategy>
+		</file:listener>
+		<logger level="INFO" doc:name="list processed flights" doc:id="9ea73398-8899-4ee4-aabb-3280f9a7eb0c" message='#[%dw 2.0&#10;output application/json&#10;&#45;&#45;-&#10;{&#10;	message:"list processed flight",&#10;	content:{&#10;		payload:payload,&#10;		vars:vars,&#10;		attributes:attributes&#10;	}&#10;	&#10;}&#93;'/>
+	</flow> [STUDIO] -->
+</mule>

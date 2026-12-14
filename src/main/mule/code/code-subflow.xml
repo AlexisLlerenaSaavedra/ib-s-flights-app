@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<mule xmlns:wsc="http://www.mulesoft.org/schema/mule/wsc" xmlns:ee="http://www.mulesoft.org/schema/mule/ee/core"
+	xmlns:http="http://www.mulesoft.org/schema/mule/http"
+	xmlns="http://www.mulesoft.org/schema/mule/core" xmlns:doc="http://www.mulesoft.org/schema/mule/documentation" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
+http://www.mulesoft.org/schema/mule/http http://www.mulesoft.org/schema/mule/http/current/mule-http.xsd
+http://www.mulesoft.org/schema/mule/ee/core http://www.mulesoft.org/schema/mule/ee/core/current/mule-ee.xsd
+http://www.mulesoft.org/schema/mule/wsc http://www.mulesoft.org/schema/mule/wsc/current/mule-wsc.xsd">
+	<sub-flow name="subflow\get\weather" doc:id="ff72840c-03e4-4f8d-9359-92ea9c6df37b" >
+		<http:request method="GET" doc:name="Request Weather API" doc:id="5675c409-73dc-43c8-9dbf-98b689c08305" url="https://aviationweather.gov/api/data/metar">
+			<http:query-params ><![CDATA[#[output application/java
+---
+{
+	"ids" : "K" ++ vars.varInitialData.destination,
+	"format": "json"
+}]]]></http:query-params>
+		</http:request>
+	</sub-flow>
+	<sub-flow name="subflow\soap\get\country\currency" doc:id="bf47480c-0363-4928-b3d8-6481a0878ddf" >
+		<choice doc:name="Choice destination currency" doc:id="ac56f29f-6157-4cc1-a2d3-94b2a319eb3c" >
+			<when expression='#[vars.varInitialData.destination == "SFO"]'>
+				<wsc:consume operation="CountryCurrency" doc:name="Country Currency Service" doc:id="d4b9bb86-739d-4281-aa83-752b8ae6ba31" config-ref="Web_Service_Consumer_Config">
+			<wsc:message>
+				<wsc:body><![CDATA[#[output application/xml
+ns ns0 http://www.oorsprong.org/websamples.countryinfo
+---
+{
+	ns0#CountryCurrency: {
+		ns0#sCountryISOCode: "US"
+	}
+}]]]></wsc:body>
+			</wsc:message>
+		</wsc:consume>
+			</when>
+			<when expression='vars.varInitialData.destination == "LAX"'>
+				<wsc:consume operation="CountryCurrency" doc:name="Country Currency Service" doc:id="8d1162c0-4cf3-4aa1-9f0a-3920d440ce3b" config-ref="Web_Service_Consumer_Config">
+			<wsc:message>
+				<wsc:body><![CDATA[#[output application/xml
+ns ns0 http://www.oorsprong.org/websamples.countryinfo
+---
+{
+	ns0#CountryCurrency: {
+		ns0#sCountryISOCode: "ES"
+	}
+}]]]></wsc:body>
+			</wsc:message>
+		</wsc:consume>
+			</when>
+			<otherwise >
+				<wsc:consume operation="CountryCurrency" doc:name="Country Currency Service" doc:id="af8d30bb-638e-44ae-90d7-8f3fca568517" config-ref="Web_Service_Consumer_Config">
+			<wsc:message>
+				<wsc:body><![CDATA[#[output application/xml
+ns ns0 http://www.oorsprong.org/websamples.countryinfo
+---
+{
+	ns0#CountryCurrency: {
+		ns0#sCountryISOCode: "US"
+	}
+}]]]></wsc:body>
+			</wsc:message>
+		</wsc:consume>
+			</otherwise>
+		</choice>
+		<logger level="INFO" doc:name="SOAP Service response" doc:id="2554ff1b-aae3-4013-8b5d-7884238d29aa" message='#[%dw 2.0&#10;output application/json&#10;---&#10;{&#10;	message: "SOAP Service response - Country Currency",&#10;	content: {&#10;		&#10;		payload: payload,&#10;		vars: vars,&#10;		attributes: attributes&#10;	}	&#10;}]' />
+	</sub-flow>
+</mule>

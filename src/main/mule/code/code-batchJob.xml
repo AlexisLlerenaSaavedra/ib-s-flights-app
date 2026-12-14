@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<mule xmlns:file="http://www.mulesoft.org/schema/mule/file" xmlns:ee="http://www.mulesoft.org/schema/mule/ee/core"
+	xmlns:db="http://www.mulesoft.org/schema/mule/db"
+	xmlns:batch="http://www.mulesoft.org/schema/mule/batch" xmlns="http://www.mulesoft.org/schema/mule/core" xmlns:doc="http://www.mulesoft.org/schema/mule/documentation" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
+http://www.mulesoft.org/schema/mule/batch http://www.mulesoft.org/schema/mule/batch/current/mule-batch.xsd
+http://www.mulesoft.org/schema/mule/db http://www.mulesoft.org/schema/mule/db/current/mule-db.xsd
+http://www.mulesoft.org/schema/mule/ee/core http://www.mulesoft.org/schema/mule/ee/core/current/mule-ee.xsd
+http://www.mulesoft.org/schema/mule/file http://www.mulesoft.org/schema/mule/file/current/mule-file.xsd">
+	<!-- [STUDIO:"code-batchJobFlow"]<flow name="code-batchJobFlow" doc:id="275fbd23-7a02-4289-8201-ad2406144dc6" >
+		<scheduler doc:name="Scheduler" doc:id="384adf18-478b-40da-a0d2-53b10280a7c3" >
+			<scheduling-strategy >
+				<fixed-frequency frequency="1" timeUnit="MINUTES"/>
+			</scheduling-strategy>
+		</scheduler>
+		<db:select doc:name="Select flights" doc:id="fe6880e4-aaba-470f-8352-d8a32d0a04d2" config-ref="Database_Config">
+			<db:sql ><![CDATA[SELECT * FROM american&#93;&#93;></db:sql>
+		</db:select>
+		<batch:job jobName="Batch_Job" doc:id="2e0e6e3a-8d93-4e0c-9efd-61b526f4edfa" blockSize="5">
+			<batch:process-records >
+				<batch:step name="Batch_Step" doc:id="b058105d-a84b-4516-b33f-a1dfa2115217" acceptExpression='#[ payload.toAirport=="SFO"&#93;'>
+					<batch:aggregator doc:name="Batch Aggregator" doc:id="9fc7047c-67d4-4cbc-9671-7a52c34e07bd" size="2">
+						<ee:transform doc:name="Transform Message" doc:id="14c95de2-55d9-4056-876c-27b1dc0c5b7e" >
+							<ee:message >
+								<ee:set-payload ><![CDATA[%dw 2.0
+output text/csv header=true
+&#45;&#45;-
+payload map (flight) -> {
+  flightCode: upper(flight.code1 ++ flight.code2?),
+  origin: flight.fromAirport,
+  destination: flight.toAirport,
+  price: flight.price as String
+}
+&#93;&#93;></ee:set-payload>
+							</ee:message>
+						</ee:transform>
+						<file:write doc:name="Write flights" doc:id="a8c6f9f2-efb9-42b8-8c23-03318fc50c15" config-ref="File_Config" path='#["C:\\Users\\Alexi\\Desktop\\files\\new\\flights_"++ uuid() ++".txt"&#93;' />
+						<logger level="INFO" doc:name="2 SFO flights processed" doc:id="1ef903aa-6a21-4be7-9616-dd172527719e" message='#[%dw 2.0&#10;output application/json&#10;&#45;&#45;-&#10;{&#10;	message:"10 SFO flight processed",&#10;	content:{&#10;		payload:payload,&#10;	}&#10;	&#10;}&#93;'/>
+					</batch:aggregator>
+				</batch:step>
+			</batch:process-records>
+			<batch:on-complete >
+				<logger level="INFO" doc:name="On complete log" doc:id="bfb3b216-b038-4616-8bda-94886d5df3b6" message='#[%dw 2.0&#10;output application/json&#10;&#45;&#45;-&#10;{&#10;	message:"On complete log",&#10;	content:{&#10;		payload:payload,&#10;		vars:vars,&#10;		attributes:attributes&#10;	}&#10;	&#10;}&#93;' />
+			</batch:on-complete>
+		</batch:job>
+	</flow> [STUDIO] -->
+</mule>

@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<mule xmlns:ee="http://www.mulesoft.org/schema/mule/ee/core" xmlns="http://www.mulesoft.org/schema/mule/core"
+	xmlns:doc="http://www.mulesoft.org/schema/mule/documentation"
+	xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
+http://www.mulesoft.org/schema/mule/ee/core http://www.mulesoft.org/schema/mule/ee/core/current/mule-ee.xsd">
+	<error-handler name="errorError_Handler" doc:id="19d812dc-6746-4773-9787-647c01d767fd" >
+		<on-error-propagate enableNotifications="true" logException="true" doc:name="On Error Propagate" doc:id="e8ad90e1-12a8-4b59-96b3-a1940d1778d5" type="ANY">
+			<logger level="INFO" doc:name="Error trying to execute event" doc:id="9f66b916-461e-4a9d-8f8c-4356ae75adf4" message='#[%dw 2.0&#10;output application/json&#10;---&#10;{&#10;	message: "Error trying to execute event",&#10;	content: {&#10;		&#10;		payload: payload,&#10;		vars: vars,&#10;		attributes: attributes&#10;	},&#10;	error: error	&#10;}]'/>
+			<ee:transform doc:name="error response" doc:id="ba693d86-b4aa-428a-932e-8d320c6f1953" >
+				<ee:message >
+					<ee:set-payload ><![CDATA[%dw 2.0
+output application/json
+---
+{
+	message: "Error trying to execute event",
+	httpStatus: 500,
+	correlationId: vars.varInitialData.correlationId,
+	source: vars.varInitialData.source,
+	
+	error: {
+		description: error.description,
+		namespace: error.errorType.namespace,
+		identifier: error.errorType.identifier
+	}
+}]]></ee:set-payload>
+				</ee:message>
+			</ee:transform>
+		</on-error-propagate>
+	</error-handler>
+</mule>

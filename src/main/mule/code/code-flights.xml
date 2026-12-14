@@ -1,0 +1,309 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<mule xmlns:validation="http://www.mulesoft.org/schema/mule/validation"
+	xmlns:vm="http://www.mulesoft.org/schema/mule/vm" xmlns:wsc="http://www.mulesoft.org/schema/mule/wsc"
+	xmlns:http="http://www.mulesoft.org/schema/mule/http"
+	xmlns:db="http://www.mulesoft.org/schema/mule/db" xmlns:ee="http://www.mulesoft.org/schema/mule/ee/core" xmlns="http://www.mulesoft.org/schema/mule/core" xmlns:doc="http://www.mulesoft.org/schema/mule/documentation" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="
+http://www.mulesoft.org/schema/mule/ee/core http://www.mulesoft.org/schema/mule/ee/core/current/mule-ee.xsd http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
+http://www.mulesoft.org/schema/mule/db http://www.mulesoft.org/schema/mule/db/current/mule-db.xsd
+http://www.mulesoft.org/schema/mule/http http://www.mulesoft.org/schema/mule/http/current/mule-http.xsd
+http://www.mulesoft.org/schema/mule/wsc http://www.mulesoft.org/schema/mule/wsc/current/mule-wsc.xsd
+http://www.mulesoft.org/schema/mule/vm http://www.mulesoft.org/schema/mule/vm/current/mule-vm.xsd
+http://www.mulesoft.org/schema/mule/validation http://www.mulesoft.org/schema/mule/validation/current/mule-validation.xsd">
+	
+	    <flow name="get:\flights:american-flights-api-config">
+		<ee:transform doc:name="varInitialData" doc:id="389f4a4a-497f-4d92-9612-a13b4a306370" >
+			<ee:message >
+			</ee:message>
+			<ee:variables >
+				<ee:set-variable variableName="varInitialData" ><![CDATA[%dw 2.0
+output application/json
+---
+{
+	destination: attributes.queryParams.destination as String default "SFO",
+	correlationId: attributes.headers."x-correlation-id",
+	source: attributes.headers."x-source-system",
+	whether: lookup("privateFlowWether",attributes.queryParams.destination,10000)
+}]]></ee:set-variable>
+			</ee:variables>
+		</ee:transform>
+		<logger level="INFO" doc:name="START - Get flights by filters" doc:id="d471a7f1-9dfa-4209-a7e0-e74a38894e33" message='#[%dw 2.0&#10;output application/json&#10;---&#10;{&#10;	message: "START - Get flights by filters",&#10;	content: {&#10;		&#10;		payload: payload,&#10;		vars: vars,&#10;		attributes: attributes&#10;	}	&#10;}]' />
+		<try doc:name="Try" doc:id="246fc719-e01b-4a21-bb51-2dcc8066c77b" >
+			<db:select doc:name="Select" doc:id="e4ed2b04-7d0b-44b0-b836-020bc873a655" config-ref="Database_Config" target="flightsResponse">
+			<db:sql><![CDATA[SELECT * FROM american WHERE toAirport = :destination]]></db:sql>
+			<db:input-parameters><![CDATA[#[{
+	"destination":vars.varInitialData.destination
+}]]]></db:input-parameters>
+		</db:select>
+			<error-handler >
+				<on-error-continue enableNotifications="true" logException="true" doc:name="On Error Continue" doc:id="d13d0b02-c13f-484d-a240-9b26d76377d0" type="DB:BAD_SQL_SYNTAX" >
+					<logger level="INFO" doc:name="Error trying to execute event - component level" doc:id="7152cc55-9d25-4213-86ae-63b9cc1038da" message='#[%dw 2.0&#10;output application/json&#10;---&#10;{&#10;	message: "Error trying to execute event - component level",&#10;	content: {&#10;		&#10;		payload: payload,&#10;		vars: vars,&#10;		attributes: attributes&#10;	}	&#10;}]' />
+					<ee:transform doc:name="error response" doc:id="d548ca3f-ac70-40f8-8439-738f5c94b9d9" >
+						<ee:message >
+							<ee:set-payload ><![CDATA[%dw 2.0
+output application/json
+---
+{
+	message: "Error trying to execute event - component level",
+	httpStatus: 500,
+	correlationId: vars.varInitialData.correlationId,
+	source: vars.varInitialData.source,
+	
+	error: {
+		description: error.description,
+		namespace: error.errorType.namespace,
+		identifier: error.errorType.identifier
+	}
+}]]></ee:set-payload>
+						</ee:message>
+					</ee:transform>
+				</on-error-continue>
+				<on-error-propagate enableNotifications="true" logException="true" doc:name="On Error Propagate" doc:id="4c19cc19-0388-44e6-a121-d19686c092b7" type="DB:CONNECTIVITY" >
+					<logger level="INFO" doc:name="Error trying to execute event - component level" doc:id="af5fdc79-94b3-4cad-9b54-703f02eaeaa8" message='#[%dw 2.0&#10;output application/json&#10;---&#10;{&#10;	message: "Error trying to execute event - component level",&#10;	content: {&#10;		&#10;		payload: payload,&#10;		vars: vars,&#10;		attributes: attributes&#10;	}	&#10;}]' />
+					<ee:transform doc:name="error response" doc:id="0edaeea8-b9ba-4632-8ef2-699ea067ed41" >
+						<ee:message >
+							<ee:set-payload ><![CDATA[%dw 2.0
+output application/json
+---
+{
+	message: "Error trying to execute event - component level",
+	httpStatus: 500,
+	correlationId: vars.varInitialData.correlationId,
+	source: vars.varInitialData.source,
+	
+	error: {
+		description: error.description,
+		namespace: error.errorType.namespace,
+		identifier: error.errorType.identifier
+	}
+}]]></ee:set-payload>
+						</ee:message>
+					</ee:transform>
+				</on-error-propagate>
+			</error-handler>
+		</try>
+		<!-- [STUDIO:"Is null"]<validation:is-null doc:name="Is null" doc:id="6b637428-cb5e-4f0b-a808-611eae455e5b" config-ref="Validation_Config" value="#[vars.flightsResponse&#93;" message="Query results - no data"/> [STUDIO] -->
+		<scatter-gather doc:name="Scatter-Gather" doc:id="fbb06b5a-15ec-48a3-b91f-f4ee21d63c43" >
+			<route >
+				<flow-ref doc:name="subflow\soap\get\country\currency" doc:id="86ea476d-856e-4a8c-b944-fcc2a19dbe68" name="subflow\soap\get\country\currency" />
+			</route>
+			<route >
+				<flow-ref doc:name="Flowreference-get-weather" doc:id="d23eece7-a0c4-44e9-ad25-178fd37cf811" name="subflow\get\weather" />
+			</route>
+		</scatter-gather>
+		<ee:transform doc:name="Flights Response" doc:id="be641ede-4afc-4300-8217-83f470cd48dc" >
+			<ee:message >
+				<ee:set-payload ><![CDATA[%dw 2.0
+output application/json
+ns ns0 http://www.oorsprong.org/websamples.countryinfo
+---
+vars.flightsResponse map ( payload01 , indexOfPayload01 ) -> {
+	plane: {
+		"type": payload01.planeType,
+		totalSeats: payload01.totalSeats
+	},
+	code: payload01.code1,
+	price: payload01.price default 0,
+	origin: payload01.fromAirport default "",
+	destination: payload01.toAirport default "",
+	ID: payload01.ID,
+	departureDate: payload01.takeOffDate as String default "",
+	emptySeats: payload01.seatsAvailable default 0,
+	weather: payload[1].payload,
+	currency: payload[0].payload.body.ns0#CountryCurrencyResponse.ns0#CountryCurrencyResult.ns0#sISOCode default ""
+}]]></ee:set-payload>
+			</ee:message>
+		</ee:transform>
+		<logger level="INFO" doc:name="END - Get flights by filters" doc:id="781973f9-4013-4ead-ba0a-02605850b065" message='#[%dw 2.0&#10;output application/json&#10;---&#10;{&#10;	message: "END - Get flights by filters",&#10;	content: {&#10;		&#10;		payload: payload,&#10;		vars: vars,&#10;		attributes: attributes&#10;	}	&#10;}]' />
+		<error-handler >
+			<on-error-continue enableNotifications="true" logException="true" doc:name="On Error Continue" doc:id="f5d06d40-cafa-4d81-a944-e04bb6ff2e93" type="VALIDATION:NOT_NULL" >
+				<logger level="INFO" doc:name="Error trying to execute event - flow level - validation is not null" doc:id="79e4ac78-cd10-4e5f-9450-0ba39c2b5bb0" message='#[%dw 2.0&#10;output application/json&#10;---&#10;{&#10;	message: "Error trying to execute event - flow level - validation is not null",&#10;	content: {&#10;		&#10;		payload: payload,&#10;		vars: vars,&#10;		attributes: attributes&#10;	},&#10;	error: error	&#10;}]' />
+				<ee:transform doc:name="error response" doc:id="fa7923d5-f945-47dd-8e2e-417b2c4789b8" >
+					<ee:message >
+						<ee:set-payload ><![CDATA[%dw 2.0
+output application/json
+---
+{
+	message: "Error trying to execute event - flow level - validation is not null",
+	correlationId: vars.varInitialData.correlationId,
+	source: vars.varInitialData.source,
+	error: {
+		description: error.description,
+		namespace: error.errorType.namespace,
+		identifier: error.errorType.identifier
+	}
+}]]></ee:set-payload>
+					</ee:message>
+				</ee:transform>
+			</on-error-continue>
+			
+			<on-error-propagate enableNotifications="true" logException="true" doc:name="On Error Propagate" doc:id="783b9d7e-ebef-416f-8a0e-dcd68ab451ef" type="DB:CONNECTIVITY">
+				<logger level="INFO" doc:name="Error trying to execute event - flow level" doc:id="04f7ffea-6c2e-4af9-a3de-1a6336a4fe02" message='#[%dw 2.0&#10;output application/json&#10;---&#10;{&#10;	message: "Error trying to execute event - flow level",&#10;	content: {&#10;		&#10;		payload: payload,&#10;		vars: vars,&#10;		attributes: attributes&#10;	}	&#10;}]' />
+				<ee:transform doc:name="error response" doc:id="2888f068-3d64-402f-b231-b2b34b39fb72" >
+					<ee:message >
+						<ee:set-payload ><![CDATA[%dw 2.0
+output application/json
+---
+{
+	message: "Error trying to execute event - flow level",
+	httpStatus: 500,
+	correlationId: vars.varInitialData.correlationId,
+	source: vars.varInitialData.source,
+	
+	error: {
+		description: error.description,
+		namespace: error.errorType.namespace,
+		identifier: error.errorType.identifier
+	}
+}]]></ee:set-payload>
+					</ee:message>
+				</ee:transform>
+			</on-error-propagate>
+			<on-error-continue enableNotifications="true" logException="true" doc:name="On Error Continue" doc:id="b2f7b732-cecc-4225-88c1-2375f9c38b8d" type="ANY">
+				<logger level="INFO" doc:name="Error trying to execute event - flow level - on error continue" doc:id="84015a7c-c124-452b-9ddd-2793445445d1" message='#[%dw 2.0&#10;output application/json&#10;---&#10;{&#10;	message: "Error trying to execute event - flow level - on error continue",&#10;	content: {&#10;		&#10;		payload: payload,&#10;		vars: vars,&#10;		attributes: attributes&#10;	}	&#10;}]' />
+				<ee:transform doc:name="error response" doc:id="9d31ab8a-c275-4dff-bd3f-a5f8060286da">
+					<ee:message>
+						<ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{
+	message: "Error trying to execute event - flow level - on error continue",
+	httpStatus: 500,
+	correlationId: vars.varInitialData.correlationId,
+	source: vars.varInitialData.source,
+	
+	error: {
+		description: error.description,
+		namespace: error.errorType.namespace,
+		identifier: error.errorType.identifier
+	}
+}]]></ee:set-payload>
+					</ee:message>
+				</ee:transform>
+			</on-error-continue>
+			
+		</error-handler>
+    
+</flow>
+    <flow name="get:\flights\(ID):american-flights-api-config">
+        <ee:transform doc:name="Transform Message">
+            <ee:variables>
+                <ee:set-variable variableName="ID">attributes.uriParams.'ID'</ee:set-variable>
+            </ee:variables>
+        </ee:transform>
+        <ee:transform doc:name="Transform Message">
+            <ee:message>
+                <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{
+  ID: 1,
+  code: "GQ574",
+  price: 399,
+  departureDate: "2016/12/20",
+  origin: "ORD",
+  destination: "SFO",
+  emptySeats: 200,
+  plane: {
+    "type": "Boeing 747",
+    totalSeats: 400
+  }
+} as Object {encoding: "UTF-8", mediaType: "application/json"}]]></ee:set-payload>
+            </ee:message>
+        </ee:transform>
+    </flow>
+    <flow name="flow\listener\vm\queue" doc:id="eb582ff9-f67e-4114-b47e-5599ba8a6c12" >
+		<vm:listener doc:name="Listener" doc:id="3eec0e32-71ea-44d8-a92d-b6a52d6d7b92" config-ref="VM_Config" queueName="currencyFlights"/>
+		<!-- [STUDIO:"Insert"]<db:insert doc:name="Insert" doc:id="67f89299-9c4f-48a8-ac26-dde88f97753f" config-ref="Database_Config" >
+			<db:sql ><![CDATA[INSERT INTO american (code1, price, takeOffDate,fromAirport, toAirport,seatsAvailable,planeType,totalSeats)
+VALUES (:code, :price, :departureDate,:origin, :destination,:emptySeats,:type,:totalSeats)
+&#93;&#93;></db:sql>
+			<db:input-parameters ><![CDATA[output application/java
+&#45;&#45;-
+{
+	code: payload.code1,
+	price: payload.price,
+	departureDate: payload.takeOffDate,
+	origin: payload.fromAirport,
+	destination: payload.toAirport,
+	emptySeats: payload.seatsAvailable,
+	"type": payload.planeType,
+	totalSeats: payload.plane.totalSeats,
+	currency: payload.currency
+}&#93;&#93;></db:input-parameters>
+		</db:insert> [STUDIO] -->
+		<logger level="INFO" doc:name="SIMULATION - INSERT FLIGHTS" doc:id="4ad1741b-89e9-46d4-bb10-0a9062c662ed" message='#[%dw 2.0&#10;output application/json&#10;---&#10;{&#10;	message: "SIMULATION - INSERT FLIGHTS",&#10;	content: {&#10;		&#10;		payload: payload&#10;	}	&#10;}]' />
+	</flow>
+	<flow name="post:\flights:application\json:american-flights-api-config">
+		<ee:transform doc:name="varInitialData" doc:id="602a04dc-bf0e-479a-afc1-c2c02b2d65a0" >
+			<ee:message />
+			<ee:variables >
+				<ee:set-variable variableName="varInitialData" ><![CDATA[%dw 2.0
+output application/json
+---
+{
+	correlationId: attributes.headers."x-correlation-id",
+	source: attributes.headers."x-source-system"
+}]]></ee:set-variable>
+			</ee:variables>
+		</ee:transform>
+		<logger level="INFO" doc:name="START - Post Flights" doc:id="e56af990-c86b-4616-ae1c-d9fd026b96dd" message='#[%dw 2.0&#10;output application/json&#10;---&#10;{&#10;	message: "START - Post Flights",&#10;	content: {&#10;		&#10;		payload: payload,&#10;		vars: vars,&#10;		attributes: attributes&#10;	}	&#10;}]' />
+		<flow-ref doc:name="subflow\soap\get\country\currency" doc:id="72b5736b-f602-4802-8b97-0ed055597abb" name="subflow\soap\get\country\currency"/>
+		<ee:transform doc:name="Body Insert DB" doc:id="8a839b73-ac78-460e-b955-5a6639bacabc">
+			<ee:message>
+				<ee:set-payload><![CDATA[%dw 2.0
+output application/json
+ns ns0 http://www.oorsprong.org/websamples.countryinfo
+---
+{
+	code: payload.code,
+	price: payload.price,
+	departureDate: payload.departureDate,
+	origin: payload.origin,
+	destination: payload.destination,
+	emptySeats: payload.emptySeats,
+	plane: {
+		"type": payload.plane."type" default "",
+		totalSeats: payload.plane.totalSeats default 0
+	},
+	currency: vars.soapResponse.body.ns0#CountryCurrencyResponse.ns0#CountryCurrencyResult.ns0#sISOCode default ""
+}]]></ee:set-payload>
+			</ee:message>
+		</ee:transform>
+		<vm:publish doc:name="Publish" doc:id="108fc3b6-f509-422c-a0a1-baa35bac4a8a" config-ref="VM_Config" queueName="currencyFlights"/>
+		<!-- [STUDIO:"Consume"]<vm:consume doc:name="Consume" doc:id="8a21d5b0-1eef-4f57-aae8-e25f1bb54e81" config-ref="VM_Config" queueName="currencyFlights"/> [STUDIO] -->
+		<!-- [STUDIO:"Insert"]<db:insert doc:name="Insert" doc:id="e62b0b1c-9f90-4d39-b838-de09eed8d79d" config-ref="Database_Config">
+			<db:sql ><![CDATA[INSERT INTO american (code1, price, takeOffDate,fromAirport, toAirport,seatsAvailable,planeType,totalSeats)
+VALUES (:code, :price, :departureDate,:origin, :destination,:emptySeats,:type,:totalSeats)
+&#93;&#93;></db:sql>
+			<db:input-parameters ><![CDATA[output application/java
+&#45;&#45;-
+{
+	code: payload.code1,
+	price: payload.price,
+	departureDate: payload.takeOffDate,
+	origin: payload.fromAirport,
+	destination: payload.toAirport,
+	emptySeats: payload.seatsAvailable,
+	"type": payload.planeType,
+	totalSeats: payload.plane.totalSeats,
+	currency: payload.currency
+}&#93;&#93;></db:input-parameters>
+		</db:insert> [STUDIO] -->
+		<!-- [STUDIO:"SIMULATION - INSERT FLIGHTS"]<logger level="INFO" doc:name="SIMULATION - INSERT FLIGHTS" doc:id="6b3b4f1f-80ea-43ca-b830-7b75a06dda3b" message='#[%dw 2.0&#10;output application/json&#10;&#45;&#45;-&#10;{&#10;	message: "SIMULATION - INSERT FLIGHTS",&#10;	content: {&#10;		&#10;		payload: payload&#10;	}	&#10;}&#93;' /> [STUDIO] -->
+		<logger level="INFO" doc:name="END - Post Flights" doc:id="012f848b-c522-42f6-b959-70f9eb88aaeb" message='#[%dw 2.0&#10;output application/json&#10;---&#10;{&#10;	message: "END - Post Flights",&#10;	content: {&#10;		&#10;		payload: payload,&#10;		vars: vars,&#10;		attributes: attributes&#10;	}	&#10;}]' />
+    
+</flow>
+	<flow name="privateFlowWether" doc:id="c46b7fa5-f923-4040-8779-9775d0416002" >
+		<http:request method="GET" doc:name="Request Weather API" doc:id="8163ca64-75c3-4e3b-b1b0-e75116a67727" url="https://aviationweather.gov/api/data/metar" >
+			<http:query-params ><![CDATA[#[output application/java
+---
+{
+	"ids" : "K" ++ payload,
+	"format": "json"
+}]]]></http:query-params>
+		</http:request>
+	</flow>
+	
+	
+</mule>
