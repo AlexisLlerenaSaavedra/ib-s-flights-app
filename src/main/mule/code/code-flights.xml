@@ -247,7 +247,7 @@ output application/json
 }]]></ee:set-variable>
 			</ee:variables>
 		</ee:transform>
-		<logger level="INFO" doc:name="START - Post Flights" doc:id="e56af990-c86b-4616-ae1c-d9fd026b96dd" message='#[%dw 2.0&#10;output application/json&#10;---&#10;{&#10;	message: "START - Post Flights",&#10;	content: {&#10;		&#10;		payload: payload,&#10;		vars: vars,&#10;		attributes: attributes&#10;	}	&#10;}]' />
+		<logger level="INFO" doc:name="START - Post Flights" doc:id="e56af990-c86b-4616-ae1c-d9fd026b96dd" message='#[%dw 2.0&#10;output application/json&#10;---&#10;{&#10;	message: "START - Post Flights ",&#10;	content: {&#10;		&#10;		payload: payload,&#10;		vars: vars,&#10;		attributes: attributes&#10;	}	&#10;}]' />
 		<flow-ref doc:name="subflow\soap\get\country\currency" doc:id="72b5736b-f602-4802-8b97-0ed055597abb" name="subflow\soap\get\country\currency"/>
 		<ee:transform doc:name="Body Insert DB" doc:id="8a839b73-ac78-460e-b955-5a6639bacabc">
 			<ee:message>
